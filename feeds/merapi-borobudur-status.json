@@ -1,7 +1,7 @@
 {
   "attribution": "MAGMA Indonesia / PVMBG; InJourney Destination Management",
-  "checked_at": "2026-12-08T15:18:03+00:00",
-  "date_modified": "2026-12-08T15:18:03+00:00",
+  "checked_at": "2026-12-08T15:30:40+00:00",
+  "date_modified": "2026-12-08T15:30:40+00:00",
   "items": [
     {
       "extra": {
@@ -29,7 +29,7 @@
       "key": "borobudur",
       "label": "Borobudur official ticket information",
       "source_updated": null,
-      "source_url": "https://ticket.injourneydestination.id/en/borobudur-temple",
+      "source_url": "https://ticket.injourneydestination.id/en/borobudur-temple/",
       "status": "ticket_rules",
       "status_text_original": "Structure hours: 08.30 - 17.00 WIB"
     }
@@ -37,7 +37,7 @@
   "licence": "Upstream terms apply; no licence asserted",
   "sources": [
     "https://magma.esdm.go.id/v1/gunung-api/tingkat-aktivitas",
-    "https://ticket.injourneydestination.id/en/borobudur-temple"
+    "https://ticket.injourneydestination.id/en/borobudur-temple/"
   ],
   "stale": false
 }
