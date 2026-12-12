@@ -1,7 +1,7 @@
 {
   "attribution": "MAGMA Indonesia / PVMBG; InJourney Destination Management",
-  "checked_at": "2026-12-12T05:51:01+00:00",
-  "date_modified": "2026-12-12T05:51:01+00:00",
+  "checked_at": "2026-12-12T11:54:16+00:00",
+  "date_modified": "2026-12-12T11:54:16+00:00",
   "items": [
     {
       "extra": {
@@ -13,7 +13,7 @@
       },
       "key": "merapi",
       "label": "Merapi volcanic activity",
-      "source_updated": "Sabtu - 12 Desember 2026, periode 06:00 - 12:00 WIB",
+      "source_updated": "Sabtu - 12 Desember 2026, periode 12:00 - 18:00 WIB",
       "source_url": "https://magma.esdm.go.id/v1/gunung-api/tingkat-aktivitas",
       "status": "Level III (Siaga)",
       "status_text_original": "1. Potensi bahaya saat ini berupa guguran lava dan awanpanas pada sektor selatan-barat daya meliputi Sungai Boyong sejauh maksimal 5 km, Sungai Bedog, Krasak, Bebeng sejauh maksimal 7 km. Pada sektor tenggara meliputi Sungai Woro sejauh maksimal 3 km dan Sungai Gendol 5 km. Sedangkan lontaran material vulkanik bila terjadi letusan eksplosif dapat menjangkau radius 3 km dari puncak. 2. Data pemantauan menunjukkan suplai magma masih berlangsung yang dapat memicu terjadinya awanpanas guguran di dalam daerah potensi bahaya. 3. Masyarakat agar tidak melakukan kegiatan apapun di daerah potensi bahaya. 4. Masyarakat agar mewaspadai bahaya lahar dan awanpanas guguran [ APG ] terutama saat terjadi hujan di seputar Gunung Merapi. 5. Masyarakat agar mengantisipasi gangguan akibat abu vulkanik dari erupsi Gunung Merapi. 6. Jika terjadi perubahan aktivitas yang signifikan, maka tingkat aktivitas Gunung Merapi akan segera ditinjau kembali."
