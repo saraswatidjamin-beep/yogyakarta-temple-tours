@@ -28,5 +28,34 @@
       "destination": "https://www.yogyakarta-temple-tours.com/$1",
       "permanent": true
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/embed/:slug",
+      "destination": "/embed/:slug.htm"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/embed/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors *; default-src 'none'; script-src 'unsafe-inline' https://gc.zgo.at; style-src 'unsafe-inline'; connect-src 'self' https://hanuman.goatcounter.com; img-src 'self' https://hanuman.goatcounter.com; base-uri 'none'; form-action 'none'"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "Content-Type",
+          "value": "text/html; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300"
+        }
+      ]
+    }
   ]
 }
