@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merapi and Borobudur Status: MAGMA Level and Ticket Rules (live widget)</title>
+<style>
+body{margin:0;color:#182c34;background:white;font:14px/1.35 system-ui,sans-serif;overflow-wrap:anywhere;display:flex;flex-direction:column;max-height:100vh}
+h1{font-size:18px;margin:0;padding:10px 12px 0}
+main{padding:4px 12px 8px;overflow:auto}
+p,ul{margin:0;padding:0}
+.time,.credit,small{font-size:12px;color:#445963}
+.credit{margin:2px 0 7px}
+.stale{background:#fff0c9;color:#763900;padding:5px;font-weight:700}
+.summary{font-weight:600;padding:4px 0}
+li{list-style:none;border-top:1px solid #dce5e6;padding:4px 0;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+strong{text-align:right;max-width:55%;font-size:13px;font-weight:650}
+.info{color:#235376}
+.open{color:#096249}
+.closed{color:#ac2632}
+.warn{color:#914800}
+.level{font-size:17px}
+small{display:block}
+a{display:block;background:#eef6f5;color:#065c57;padding:9px 12px;font-size:13px;font-weight:600}
+@media(max-width:390px){li{flex-wrap:wrap;gap:2px 8px}strong{max-width:100%;text-align:left}}
+</style>
+</head>
+<body>
+<h1>Merapi and Borobudur status</h1>
+<main id="live" aria-live="polite">Loading…</main>
+<a href="https://www.yogyakarta-temple-tours.com/merapi-borobudur-status" target="_blank" rel="noopener">Full table, sources and checked times on Yogyakarta Temple Tours</a>
+<script>
+"use strict";
+const cfg = {"adapter":"yogya","colors":{"access_not_permitted":"closed","alert":"warn","aurora_index":"info","check":"warn","closed":"closed","closure_notice":"closed","closure_or_restriction":"closed","computed":"info","inactive":"info","index":"info","info":"info","listed_alert":"warn","no_notice_found":"info","no_permit_required":"open","no_reservation":"open","not_permitted":"closed","notice":"warn","observations":"info","open":"open","open_with_conditions":"warn","partial":"warn","permit_not_required":"open","permit_required":"warn","reservation_required":"warn","restriction_lifted":"open","ticket_rules":"info","weather_alert":"warn","works":"warn"},"labels":{"access_not_permitted":"Access not permitted","alert":"Active alert","aurora_index":"Aurora index","check":"Check with operator","closed":"Closed","closure_notice":"Closure notice","closure_or_restriction":"Closure or restriction","computed":"Computed","inactive":"Retired booking page","index":"Index","info":"Information","listed_alert":"Listed alert","no_notice_found":"No current DRNA notice found","no_permit_required":"No permit required","no_reservation":"No reservation needed","not_permitted":"Access not permitted","notice":"DRNA notice (keyword match, not a closure)","observations":"Observations","open":"Open","open_with_conditions":"Open with conditions","partial":"Partly open","permit_not_required":"No permit required","permit_required":"Permit required","reservation_required":"Reservation required","restriction_lifted":"Restriction lifted","ticket_rules":"Ticket rules","weather_alert":"Weather alert","works":"Works"},"staleHours":24};
+function text(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (typeof value !== "string" || !value.trim() || /^\s*[\[{]/.test(value)) return "–";
+  return value;
+}
+
+function station(item) {
+  try {
+    const obs = JSON.parse(item.status_text_original);
+    const day = item.extra?.daylight;
+    const unit = (n, suffix) => Number.isFinite(n) ? n + suffix : "–";
+    return [
+      unit(obs.t2m?.value, " °C"),
+      "Snow " + unit(obs.snow_aws?.value, " cm"),
+      day?.polar_night ? "Polar night" : "Daylight " + unit(day?.daylight_hours, " h")
+    ].join(" · ");
+  } catch {
+    return "–";
+  }
+}
+
+function buildModel(feed, cfg, now) {
+  const {items, attribution, checked_at} = feed;
+  const time = Date.parse(checked_at);
+  if (typeof checked_at !== "string" || !Number.isFinite(time) ||
+      typeof attribution !== "string" || !Array.isArray(items) ||
+      items.some(i => typeof i?.status !== "string" || typeof i.label !== "string")) {
+    throw Error("Invalid feed");
+  }
+  const rows = [];
+  const model = {
+    checked: new Date(time).toISOString().slice(0, 16).replace("T", " ") + " UTC",
+    stale: feed.stale === true || now - time > cfg.staleHours * 3600000,
+    attribution: text(attribution), rows
+  };
+  const label = code => Object.hasOwn(cfg.labels, code)
+    ? cfg.labels[code] : text(code).replaceAll("_", " ");
+  const add = (item, value = label(item.status), name = item.label, detail = "") => {
+    const color = Object.hasOwn(cfg.colors, item.status) ? cfg.colors[item.status] : "info";
+    rows.push({name: text(name), value: text(value), color, detail});
+  };
+  const matching = status => items.filter(i => i.status === status);
+  // Severity order from the engine's colour classes: closed, then warn, then info, then open.
+  const order = {closed: 0, warn: 1, info: 2, open: 3};
+  const rank = code => order[Object.hasOwn(cfg.colors, code) ? cfg.colors[code] : "info"];
+  const byRank = list => list.map((i, n) => [i, n])
+    .sort((a, b) => rank(a[0].status) - rank(b[0].status) || a[1] - b[1]).map(p => p[0]);
+  let omitted = 0;
+  switch (cfg.adapter) {
+    case "madeira": {
+      // Every status in the feed is counted (counts sum to the trail total) and
+      // every non-open trail gets a row, worst first.
+      const seen = [];
+      for (const i of items) if (!seen.includes(i.status)) seen.push(i.status);
+      seen.sort((a, b) => rank(a) - rank(b));
+      model.summary = seen.map(s => label(s) + " " + matching(s).length).join(" · ");
+      for (const i of byRank(items.filter(i => i.status !== "open"))) {
+        add(i, label(i.status), text(i.key) + " " + i.label);
+      }
+      break;
+    }
+    case "tenerife":
+      for (const i of byRank(items)) add(i);
+      break;
+    case "lapland":
+      for (const i of items) {
+        if (i.key === "daily") continue;
+        if (i.status === "observations") add(i, station(i));
+        else if (i.key?.startsWith("r-")) add(i, text(i.status_text_original));
+        else if (i.key === "kp") add(i, text(i.status_text_original), "Kp index");
+      }
+      break;
+    case "porto":
+      for (const i of items) {
+        add(i, label(i.status), i.label, i.extra?.period ? text(i.extra.period) : "");
+      }
+      break;
+    case "sanjuan": {
+      const alerts = matching("listed_alert");
+      const notices = matching("notice");
+      const phases = matching("computed");
+      for (const i of alerts.slice(0, 8)) add(i);
+      omitted += Math.max(0, alerts.length - 8);
+      const corridor = items.find(i => i.key === "corridor");
+      if (corridor) add(corridor, label(corridor.status), corridor.label, text(corridor.status_text_original));
+      if (notices.length) add(notices[0], label("notice"), "DRNA notices (" + notices.length + ")");
+      for (const i of phases) add(i, text(i.status_text_original));
+      // Anything else the engine emits (no_notice_found, inactive, new codes) is shown, never dropped.
+      const shown = new Set(["listed_alert", "notice", "computed"]);
+      for (const i of items) if (!shown.has(i.status) && i !== corridor) add(i);
+      break;
+    }
+    case "yogya":
+      for (const i of items) {
+        if (i.key === "merapi") {
+          const radii = i.extra?.radii_km;
+          const detail = Array.isArray(radii) && radii.length
+            ? "Exclusion radii: " + radii.map(text).join(", ") + " km" : "";
+          add(i, label(i.status), i.label, detail);
+          // Same mapping as the engine's yogya.level_class: Level I info, Level IV closed, else warn.
+          const level = String(i.status);
+          rows.at(-1).color = "level " + (level.startsWith("Level I ") ? "info"
+            : level.startsWith("Level IV") ? "closed" : "warn");
+        } else if (i.key === "borobudur") add(i, text(i.status_text_original));
+      }
+      break;
+  }
+  model.more = omitted + Math.max(0, rows.length - 12);
+  rows.length = Math.min(rows.length, 12);
+  return model;
+}
+
+function render(root, model) {
+  function append(parent, tag, value, style) {
+    const node = document.createElement(tag);
+    if (style) node.className = style;
+    if (value) node.textContent = value;
+    parent.appendChild(node);
+    return node;
+  }
+  append(root, "p", "Checked " + model.checked, "time");
+  if (model.stale) append(root, "p", "Data may be out of date", "stale");
+  append(root, "p", model.attribution, "credit");
+  if (model.summary) append(root, "p", model.summary, "summary");
+  const list = append(root, "ul");
+  for (const row of model.rows) {
+    const li = append(list, "li");
+    const name = append(li, "span", row.name);
+    if (row.detail) append(name, "small", row.detail);
+    append(li, "strong", row.value, row.color);
+  }
+  if (model.more) append(root, "p", "+" + model.more + " more on the full page");
+}
+
+async function refresh() {
+  const root = document.getElementById("live");
+  try {
+    const response = await fetch('/feeds/merapi-borobudur-status.json', {cache: 'no-cache'});
+    if (!response.ok) throw Error();
+    const model = buildModel(await response.json(), cfg, Date.now());
+    root.textContent = "";
+    render(root, model);
+  } catch {
+    root.textContent = "Live data unavailable";
+  }
+}
+refresh();
+</script>
+<script data-goatcounter="https://hanuman.goatcounter.com/count" data-goatcounter-settings='{"allow_frame": true, "path": "/embed/merapi-borobudur-status"}' async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
